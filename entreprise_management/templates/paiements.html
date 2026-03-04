@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des Paiements{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Liste des employés à payer -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <h4 class="fw-bold mb-4">Membres à rémunérer</h4>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Identité</th>
+                            <th>Salaire Calculé</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employes %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ emp.prenom }} {{ emp.nom }}</div>
+                                <small class="text-muted">{{ emp.__class__.__name__ }}</small>
+                            </td>
+                            <td class="fw-bold text-primary">{{ "%.2f"|format(emp.calculer_salaire()) }} $</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('valider_paiement', type_emp=emp.__class__.__name__, id=emp.id) }}"
+                                    class="btn btn-primary btn-sm">
+                                    <i class="fas fa-money-bill-transfer me-1"></i> Verser
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historique -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <h4 class="fw-bold mb-4">Historique des versements</h4>
+            <div class="list-group list-group-flush" style="max-height: 500px; overflow-y: auto;">
+                {% if not historique %}
+                <p class="text-center text-muted py-5">Aucun historique de paiement pour le moment.</p>
+                {% endif %}
+                {% for p in historique %}
+                <div class="list-group-item px-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="fw-bold text-dark">{{ p.employe_nom }}</div>
+                        <div class="text-success fw-bold">+ {{ "%.2f"|format(p.montant) }} $</div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span class="text-muted">{{ p.type_employe }}</span>
+                        <span class="text-muted fst-italic">{{ p.date_paiement.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

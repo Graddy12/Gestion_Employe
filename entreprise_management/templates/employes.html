@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion du Personnel{% endblock %}
+
+{% block content %}
+<div class="row align-items-start g-4">
+    <div class="col-xl-9">
+        <div class="card border-0 shadow-sm p-4">
+            <h4 class="fw-bold mb-4">Membres du personnel</h4>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Identité</th>
+                            <th>Poste</th>
+                            <th>Département</th>
+                            <th>Rémunération</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if not employes %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">Aucun membre enregistré dans la base.
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% for emp in employes %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-2 bg-light d-flex align-items-center justify-content-center me-3"
+                                        style="width: 40px; height: 40px; border: 1px solid var(--border-color);">
+                                        <i
+                                            class="fas fa-user-{{ 'tie' if emp.__class__.__name__ == 'Manager' else 'gear' }} text-secondary"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ emp.prenom }} {{ emp.nom }}</div>
+                                        <small class="text-muted">{{ emp.email }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge border bg-light text-dark fw-normal">
+                                    {{ emp.role.nom if emp.role else '-' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="small text-muted">
+                                    {% if emp.__class__.__name__ == 'Manager' %}
+                                    Equipe de {{ emp.nb_equipe }} pers.
+                                    {% else %}
+                                    Spéc. {{ emp.langage_principal }}
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="fw-semibold text-dark">
+                                {{ "%.2f"|format(emp.calculer_salaire()) }} $
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('edit_employe', id=emp.id) }}"
+                                    class="btn btn-outline-secondary btn-sm border-0">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('delete_employe', id=emp.id) }}"
+                                    class="btn btn-outline-secondary btn-sm border-0 text-danger"
+                                    onclick="return confirm('Supprimer ce dossier ?')">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3">
+        <div class="card border-0 shadow-sm p-4 sticky-top" style="top: 100px;">
+            <h5 class="fw-bold mb-4">{{ "Modifier le dossier" if edit_emp else "Inscrire un membre" }}</h5>
+            <form action="{{ url_for('edit_employe', id=edit_emp.id) if edit_emp else url_for('add_employe') }}"
+                method="POST">
+
+                <div class="mb-3 {{ 'd-none' if edit_emp else '' }}">
+                    <label class="form-label small text-muted">Type de profil</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="type_employe" id="type_dev" value="developpeur"
+                            {{ 'checked' if not edit_emp or edit_emp.__class__.__name__ == 'Developpeur' }}
+                            autocomplete="off">
+                        <label class="btn btn-outline-secondary btn-sm" for="type_dev">Développeur</label>
+                        <input type="radio" class="btn-check" name="type_employe" id="type_mgr" value="manager"
+                            {{ 'checked' if edit_emp and edit_emp.__class__.__name__ == 'Manager' }} autocomplete="off">
+                        <label class="btn btn-outline-secondary btn-sm" for="type_mgr">Manager</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small">Prénom</label>
+                    <input type="text" class="form-control" name="prenom" required
+                        value="{{ edit_emp.prenom if edit_emp else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Nom</label>
+                    <input type="text" class="form-control" name="nom" required
+                        value="{{ edit_emp.nom if edit_emp else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Email professionnel</label>
+                    <input type="email" class="form-control" name="email" required
+                        value="{{ edit_emp.email if edit_emp else '' }}">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small">Poste & Niveau</label>
+                    <select class="form-select" name="role_id" required>
+                        {% for role in roles %}
+                        <option value="{{ role.id }}" {{ 'selected' if edit_emp and edit_emp.role_id == role.id }}>
+                            {{ role.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="p-3 rounded-2 bg-light mb-4">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">Salaire Base</label>
+                            <input type="number" class="form-control form-control-sm" name="montant_base"
+                                value="{{ edit_emp.salaire.montant_base if edit_emp and edit_emp.salaire else '3200' }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="small text-muted mb-1">Primes</label>
+                            <input type="number" class="form-control form-control-sm" name="prime"
+                                value="{{ edit_emp.salaire.prime if edit_emp and edit_emp.salaire else '0' }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dev_fields"
+                    class="mb-4 {{ 'd-none' if edit_emp and edit_emp.__class__.__name__ == 'Manager' }}">
+                    <label class="form-label small">Langage principal</label>
+                    <input type="text" class="form-control" name="langage_principal"
+                        value="{{ edit_emp.langage_principal if edit_emp and edit_emp.__class__.__name__ == 'Developpeur' else '' }}"
+                        placeholder="Ex: Python">
+                </div>
+
+                <div id="mgr_fields"
+                    class="mb-4 {{ 'd-none' if not edit_emp or edit_emp.__class__.__name__ == 'Developpeur' }}">
+                    <label class="form-label small">Nombre de collaborateurs</label>
+                    <input type="number" class="form-control" name="nb_equipe"
+                        value="{{ edit_emp.nb_equipe if edit_emp and edit_emp.__class__.__name__ == 'Manager' else '0' }}">
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        {{ "Mettre à jour" if edit_emp else "Inscrire" }}
+                    </button>
+                    {% if edit_emp %}
+                    <a href="{{ url_for('list_employes') }}"
+                        class="btn btn-link btn-sm text-secondary text-decoration-none">Annuler</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('input[name="type_employe"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const devFields = document.getElementById('dev_fields');
+            const mgrFields = document.getElementById('mgr_fields');
+            if (e.target.id === 'type_mgr') {
+                devFields.classList.add('d-none');
+                mgrFields.classList.remove('d-none');
+            } else {
+                devFields.classList.remove('d-none');
+                mgrFields.classList.add('d-none');
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+instance/
+.webassets-cache
+.DS_Store
+*.db
+!entreprise_management/database.db
